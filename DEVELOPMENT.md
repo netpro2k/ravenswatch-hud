@@ -21,6 +21,14 @@ if not exist dist mkdir dist
 "%CSC%" /platform:x64 /out:dist\EditorTests.exe src\Snap.cs src\Editor.cs tests\EditorTests.cs
 dist\SnapTests.exe
 dist\EditorTests.exe
+set "PARTY_TEST=%TEMP%\RavenswatchParty-%RANDOM%-%RANDOM%"
+mkdir "%PARTY_TEST%" || exit /b 1
+"%CSC%" /platform:x64 /out:"%PARTY_TEST%\PartyTests.exe" src\Hud.cs tests\PartyTests.cs
+"%PARTY_TEST%\PartyTests.exe"
 ```
+
+PartyTests builds a local copy of the HUD hierarchy in the test process and writes a disposable test layout beside the test executable. The one-player dimensions come from Steam build 1.06.02.03 at 3440 × 1440. Additional slots are simulated. The tests exercise group and card positions, a changing roster, preview layouts, persistence, resets and fallback behavior.
+
+For a private co-op check, arrange the dashed party slots before inviting a friend. Verify that each occupied slot moves its portrait and health bar together, Shift moves the party independently of the minimap, and changing the party size does not disable F8.
 
 For a live smoke test, use the README install steps and a solo camp. Verify Steam starts the game directly, the plugin log reports HUD readiness, F8 opens the editor, Ctrl snaps the Stats panel to Health + XP, Escape discards changes and F8 saves per resolution. Back up Layouts before uninstalling. Relaunch without the plugin and loader and confirm the default edge positions.

@@ -73,7 +73,7 @@ sealed class App : ApplicationContext {
         var menu=new ContextMenuStrip();
         menu.Items.Add("Edit layout   "+Shortcut,null,(s,e)=>Edit());
         menu.Items.Add("Restore HUD and disable editor",null,(s,e)=>ExitThread());
-        tray=new NotifyIcon{Text="Ravenswatch HUD | Waiting for a solo run",Icon=new Icon(typeof(App),"Hud.ico"),
+        tray=new NotifyIcon{Text="Ravenswatch HUD | Waiting for a run",Icon=new Icon(typeof(App),"Hud.ico"),
             ContextMenuStrip=menu,Visible=true};
         tray.DoubleClick+=(s,e)=>Edit();
         timer.Tick+=(s,e)=>Tick();timer.Start();
@@ -85,7 +85,7 @@ sealed class App : ApplicationContext {
                 gameWindow=game.MainWindowHandle;
                 if(gameWindow==IntPtr.Zero)return;
                 hud=new Hud(game);
-                RavenswatchHUD.Entry.Log("Supported build. Waiting for the solo HUD.");
+                RavenswatchHUD.Entry.Log("Supported build. Waiting for the HUD.");
             }
             if(tick++%15==0){
                 if(editor==null){
@@ -97,8 +97,11 @@ sealed class App : ApplicationContext {
                     reported=true;
                     RavenswatchHUD.Entry.Log("HUD ready at "+hud.W+"x"+hud.H+". Press "+Shortcut+" to edit.");
                 }
-                tray.Text=hud.Ready?"Ravenswatch HUD | "+Shortcut+" to edit":"Ravenswatch HUD | Waiting for a solo run";
-                if(editor!=null && (!hud.Ready || editor.Width!=hud.W || editor.Height!=hud.H))editor.Close();
+                tray.Text=hud.Ready?"Ravenswatch HUD | "+Shortcut+" to edit":"Ravenswatch HUD | Waiting for a run";
+                if(editor!=null){
+                    if(!hud.Ready || editor.Width!=hud.W || editor.Height!=hud.H)editor.Close();
+                    else editor.RefreshPanels();
+                }
             }
             var foreground=GetForegroundWindow();
             EnableKey(hud.Ready && ((gameWindow!=IntPtr.Zero && gameWindow==foreground) ||
@@ -109,7 +112,7 @@ sealed class App : ApplicationContext {
     }
     void Edit() {
         if(editor!=null){editor.Activate();return;}
-        if(hud==null || !hud.Ready){tray.ShowBalloonTip(3000,"Ravenswatch HUD","Press "+Shortcut+" once the solo HUD appears.",ToolTipIcon.Info);return;}
+        if(hud==null || !hud.Ready){tray.ShowBalloonTip(3000,"Ravenswatch HUD","Press "+Shortcut+" once the HUD appears.",ToolTipIcon.Info);return;}
         Rectangle r; Point p=new Point();
         if(!GetClientRect(gameWindow,out r)||!ClientToScreen(gameWindow,ref p)||r.Size!=new Size(hud.W,hud.H)){
             tray.ShowBalloonTip(3000,"Ravenswatch HUD","Switch to borderless or windowed mode to edit.",ToolTipIcon.Info);return;

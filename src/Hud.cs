@@ -9,8 +9,8 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 // Ravenswatch 1.06.02.03. The UI root and window layout are documented in
-// RSMM's docs/_re/ui-hud-builders.md. Only traverse the local hero's HUD.
-sealed class Hud : IDisposable {
+// RSMM's docs/_re/ui-hud-builders.md. Only change the local HUD.
+sealed partial class Hud : IDisposable {
     const string Build = "E04DB5C457DD301016E2F22D18BD780B368AE9E3A34653FA363457B42DD17A68";
     [DllImport("kernel32")] static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32")] static extern bool ReadProcessMemory(IntPtr h,long p,byte[] b,int n,out IntPtr read);
@@ -79,6 +79,7 @@ sealed class Hud : IDisposable {
     public sealed class Panel {
         public string Name;
         public int Side;
+        public bool Party, Preview;
         public Rectangle Home;
         public Point Offset;
         public Rectangle Box { get { var r=Home;r.Offset(Offset);return r; } }
@@ -89,13 +90,14 @@ sealed class Hud : IDisposable {
         public int W,H;
     }
     readonly Dictionary<string,State> records=new Dictionary<string,State>();
-    State Track(Node node) {
+    State Track(Node node,string key=null) {
+        key=key??node.Name;
         State state;
-        if(!records.TryGetValue(node.Name,out state) || state.Address!=node.Address ||
+        if(!records.TryGetValue(key,out state) || state.Address!=node.Address ||
             state.Parent!=node.Parent || state.NamePtr!=node.NamePtr || state.W!=node.Width || state.H!=node.Height) {
             state=new State { Original=node.Pos,Last=node.Pos,Address=node.Address,Parent=node.Parent,
                 NamePtr=node.NamePtr,W=node.Width,H=node.Height };
-            records[node.Name]=state;
+            records[key]=state;
         }
         return state;
     }
@@ -119,6 +121,82 @@ sealed class Hud : IDisposable {
         {"Minimap_Frame","Minimap"},{"Time_Elements","Clock"},{"Consumables_Frame","Resources"},
         {"Melodies","Melodies"},{"Status_Elements","Health + XP"},{"Bonus_Frame","Stats"},
         {"Skill & MO NavZone","Talents + items"},{"Ability_Frame","Action bar"}};
+    const string PartyRow="Party";
+    const int Slots=4;
+    static string SlotLabel(int slot) { return "Party "+(slot+1); }
+    Point Change(string label) {
+        Point result;
+        Changes.TryGetValue(label,out result);
+        return result;
+    }
+    public Point PartyOffset { get {return Change(PartyRow);} }
+    public void MoveParty(Point change) { Changes[PartyRow]=change; }
+
+    // The game lays out unnamed wrappers from the right. Move Main_Frame inside
+    // each wrapper so the game still controls its list, order and size template.
+    // Never use a player name, player ID or the shared "Main_Frame" as a key.
+    sealed class Card {
+        public Node Main;
+        public Rectangle Bounds;
+    }
+    Card[] PartyCards(Node row) {
+        if(row.Count<1 || row.Count>Slots+1)return null;
+        var children=row.Children(this).ToList();
+        if(children.Count!=row.Count)return null;
+        var template=children.FirstOrDefault(n=>n.Name=="Hero_Miniature_Size_Ref" && n.Type==0xf54958);
+        if(template==null || template.Width<=0 || Math.Abs(template.Width*Slots-row.Width)>Slots ||
+           template.Height!=row.Height)return null;
+        var cards=new Card[Slots];
+        for(int i=0;i<Slots;i++){
+            // Round from the same edge for every slot so fractional scaling
+            // (e.g. 447 px split across four cards) doesn't accumulate.
+            int x=(row.Width*(Slots-1-i)+Slots/2)/Slots;
+            cards[i]=new Card{Bounds=new Rectangle(x,0,template.Width,template.Height)};
+        }
+        foreach(var wrapper in children){
+            if(wrapper==template)continue;
+            if(wrapper.Type!=0xf54958 || wrapper.Name!="" || wrapper.Count!=1 ||
+               wrapper.Width<=0 || Math.Abs(wrapper.Width-template.Width)>1 || wrapper.Height!=row.Height)return null;
+            int i=(int)Math.Round((double)(row.Width-wrapper.Current.X-wrapper.Width)*Slots/row.Width);
+            if(i<0 || i>=Slots || cards[i].Main!=null)return null;
+            var main=wrapper.Children(this).FirstOrDefault();
+            if(main==null || main.Name!="Main_Frame" || main.Type!=0xf54958 ||
+               main.Width!=wrapper.Width || main.Height!=wrapper.Height)return null;
+            cards[i].Main=main;
+            cards[i].Bounds=new Rectangle(wrapper.Current,new Size(main.Width,main.Height));
+        }
+        return cards;
+    }
+    void AddParty(Node row,Point outer,int shift,bool restore,List<Panel> panels,List<Action> moves) {
+        if(row.Width<=0 || row.Height<=0 || row.Width>W || row.Height>H)return;
+        var origin=Track(row);
+        var home=new Point(outer.X+origin.Original.X,outer.Y+origin.Original.Y);
+        var group=restore?Point.Empty:PartyOffset;
+        var offset=new Point(shift+group.X,group.Y);
+        moves.Add(()=>Position(row,origin,group));
+        Card[] cards;
+        try { cards=PartyCards(row); }
+        catch(IOException){cards=null;} // changing roster, only move the container
+        if(cards==null) {
+            panels.Add(new Panel{Name=PartyRow,Side=-1,Party=true,Home=new Rectangle(home,new Size(row.Width,row.Height)),Offset=offset});
+            return;
+        }
+        int populated=cards.Count(c=>c.Main!=null);
+        for(int i=0;i<Slots;i++){
+            var label=SlotLabel(i);
+            var change=restore?Point.Empty:Change(label);
+            var box=cards[i].Bounds;
+            box.Offset(home);
+            var main=cards[i].Main;
+            if(main!=null){
+                var state=Track(main,"card:"+main.Address);
+                box.Offset(state.Original);
+                moves.Add(()=>Position(main,state,change));
+            }
+            panels.Add(new Panel{Name=label,Side=-1,Party=true,Preview=main==null || populated==1,
+                Home=box,Offset=new Point(offset.X+change.X,offset.Y+change.Y)});
+        }
+    }
     public void Refresh(bool restore=false) {
         try {
             long system=Ptr(image+0x1476c58);
@@ -157,9 +235,10 @@ sealed class Hud : IDisposable {
                 parent.Original=Point.Empty;
                 moves.Add(()=>Position(frame,parent,new Point(shift,0)));
                 foreach(var n in frame.Children(this)) {
-                    // A solo run has a sizing template and one hero slot. Don't
-                    // apply the layout when additional player slots are present.
-                    if(!restore && n.Name=="Peers_Hero_Miniatures_Frame" && n.Count>2) throw new IOException();
+                    if(side==-1 && n.Name=="Peers_Hero_Miniatures_Frame" && n.Type==0xf705f0){
+                        AddParty(n,outer.Current,shift,restore,panels,moves);
+                        continue;
+                    }
                     string label;
                     if(!labels.TryGetValue(n.Name,out label) || (n.Type!=0xf54958 && n.Type!=0xf705f0)) continue;
                     var s=Track(n);
@@ -168,22 +247,22 @@ sealed class Hud : IDisposable {
                     if(label=="Talents + items"){box.X+=box.Width*2/7;box.Width=box.Width*5/7;}
                     if(label=="Action bar"){box.Y-=box.Height/4;box.Height+=box.Height/4;}
                     if(label=="Minimap") box.Height=box.Height*4/5;
-                    Point change;
-                    Changes.TryGetValue(label,out change);
+                    var change=Change(label);
                     var offset=new Point(shift+change.X,change.Y);
                     var panel=new Panel{Name=label,Side=side,Home=box,Offset=offset};
                     panels.Add(panel);
                     moves.Add(()=>Position(n,s,restore?Point.Empty:change));
                 }
             }
-            if(panels.Count!=labels.Count || panels.Select(p=>p.Name).Distinct().Count()!=labels.Count) throw new IOException();
+            if(panels.Count(p=>!p.Party)!=labels.Count || panels.Select(p=>p.Name).Distinct().Count()!=panels.Count) throw new IOException();
             foreach(var move in moves) move();
             Panels=panels;
             Ready=true;
         } catch(IOException) {Ready=false;}
     }
     public void Move(Panel panel,Point offset) {
-        Changes[panel.Name]=new Point(offset.X-panel.Side*Margin,offset.Y);
+        var group=panel.Party && panel.Name!=PartyRow ? PartyOffset : Point.Empty;
+        Changes[panel.Name]=new Point(offset.X-panel.Side*Margin-group.X,offset.Y-group.Y);
     }
     public void Preset(bool inset,bool stack) {
         Inset=inset;Changes.Clear();
@@ -214,8 +293,12 @@ sealed class Hud : IDisposable {
         Inset=lines[0]!="Original";
         foreach(var line in lines.Skip(1)){
             var row=line.Split('|'); int x,y;
-            if(row.Length==3 && labels.ContainsValue(row[0]) && int.TryParse(row[1],out x) && int.TryParse(row[2],out y)
-                && x>=-W && x<=W && y>=-H && y<=H) Changes[row[0]]=new Point(x,y);
+            if(row.Length!=3 || !int.TryParse(row[1],out x) || !int.TryParse(row[2],out y)) continue;
+            bool card=Enumerable.Range(0,Slots).Any(i=>row[0]==SlotLabel(i));
+            if(!card && row[0]!=PartyRow && !labels.ContainsValue(row[0]))continue;
+            // Individual slots can move back across the screen after a group move.
+            int limit=card?2:1;
+            if(x>=-W*limit && x<=W*limit && y>=-H*limit && y<=H*limit)Changes[row[0]]=new Point(x,y);
         }
     }
     public void Dispose() {

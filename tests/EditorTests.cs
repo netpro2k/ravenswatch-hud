@@ -15,6 +15,7 @@ sealed class Hud {
     public sealed class Panel {
         public string Name;
         public int Side;
+        public bool Party,Preview;
         public Rectangle Home;
         public Point Offset;
         public Rectangle Box { get { var box=Home;box.Offset(Offset);return box; } }
@@ -26,6 +27,8 @@ sealed class Hud {
         new Panel{Name="Action bar",Side=0,Home=new Rectangle(100,566,800,152)}
     };
     public void Move(Panel panel,Point offset){panel.Offset=offset;}
+    public Point PartyOffset;
+    public void MoveParty(Point offset){PartyOffset=offset;}
     public void Refresh(){}
     public void Preset(bool inset,bool stack){throw new Exception("Unexpected preset");}
     public void Save(){throw new Exception("Unexpected save");}
@@ -56,6 +59,24 @@ class EditorTests {
             if(!hud.Panels[1].Offset.IsEmpty)throw new Exception("Drop failed");
             state[(int)Keys.ControlKey]=0;SetKeyboardState(state);
             Console.WriteLine("Editor free drag, Ctrl alignment, release and drop passed.");
+            var slot=new Hud.Panel{Name="Party 1",Party=true,Preview=true,Side=-1,Home=new Rectangle(620,80,100,150)};
+            hud.Panels.Add(slot);
+            Mouse(form,"Down",650,110);
+            Mouse(form,"Up",630,130);
+            if(slot.Offset!=new Point(-20,20))throw new Exception("Individual party drag");
+            state[(int)Keys.ShiftKey]=128; SetKeyboardState(state);
+            Mouse(form,"Down",650,110);
+            Mouse(form,"Move",640,95);
+            Mouse(form,"Up",630,90);
+            if(hud.PartyOffset!=new Point(-20,-20) || slot.Offset!=new Point(-20,20) || !hud.Panels[2].Offset.IsEmpty)
+                throw new Exception("Party drag should preserve individual deltas and minimap");
+            state[(int)Keys.ShiftKey]=0; SetKeyboardState(state);
+            Mouse(form,"Down",650,110);
+            hud.Panels.Remove(slot);
+            form.RefreshPanels();
+            Mouse(form,"Up",670,130);
+            if(slot.Offset!=new Point(-20,20))throw new Exception("Removed slot edited during drag");
+            Console.WriteLine("Party slot, Shift group and disappearing handle passed.");
         }
     }
 }

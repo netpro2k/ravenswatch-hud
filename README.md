@@ -1,6 +1,6 @@
 # Ravenswatch HUD
 
-On a 21:9 monitor, the health bar and minimap sit at opposite ends of the screen. This mod brings them closer to the action bar. Press **F8** during a run to drag any of eight HUD panels into place.
+On a 21:9 monitor, the health bar and minimap sit at opposite ends of the screen. This mod brings them closer to the action bar. Press **F8** during a run to move individual panels, including party portraits and health bars.
 
 **[Download RavenswatchHUD.zip](https://github.com/netpro2k/ravenswatch-hud/releases/latest/download/RavenswatchHUD.zip)** · [Install](#install) · [Controls](#controls) · [Uninstall](#uninstall)
 
@@ -22,24 +22,34 @@ On a 21:9 monitor, the health bar and minimap sit at opposite ends of the screen
 3. Extract [RavenswatchHUD.zip](https://github.com/netpro2k/ravenswatch-hud/releases/latest/download/RavenswatchHUD.zip) into that folder. You should see `winhttp.dll` and a `plugins\RavenswatchHUD` folder beside `Ravenswatch.exe`.
 4. Launch from Steam as usual. The inset applies automatically when the HUD appears.
 
-Tested on the Windows Steam build **1.06.02.03**. The mod skips unknown game builds. Remove it before playing multiplayer.
+Tested on the Windows Steam build **1.06.02.03**. The mod skips unknown game builds.
 
 ## Controls
 
 Press **F8** in the starting camp to open the editor. Pick a preset or drag a panel by its label. The game can keep running while you edit.
 
-![The editor showing all eight draggable panels with the minimap selected](docs/editor.jpg)
+![The editor showing four party slots above the minimap](docs/editor.jpg)
 
 | Input | Action |
 | --- | --- |
 | Ctrl + drag | Snap panel edges together |
-| Shift + drag | Move panels on the same side as a group |
+| Shift + drag | Move the party together, or drag another panel to move its whole side |
 | Tab | Select the next panel, even when panels overlap |
 | Arrow keys | Move one pixel, or ten with Ctrl |
 | F8 or Enter | Save and close |
 | Esc | Cancel changes |
 
 To line up **Stats** with **Health + XP**, hold Ctrl and drag Stats to the lower-right corner of the health bar. When both green guides appear, release the mouse first, then Ctrl.
+
+## Co-op
+
+Look for **Party 1** through **Party 4** above the minimap. Drag one slot to move its portrait, health bar and status indicators together. Hold **Shift** to move the whole party without moving the minimap. Add **Ctrl** to snap the group to another panel.
+
+Dashed outlines let you arrange the slots before anyone joins. Slots are numbered from right to left and stay with their position in the party, regardless of who joins. If the game presents an unfamiliar arrangement, use the single **Party** handle to move the row.
+
+Co-op support is experimental. The editor was tested in a one-player lobby and with simulated parties of two to four. A session with another connected player is still untested.
+
+## Saved layouts
 
 The mod saves a separate layout for each resolution in `plugins\RavenswatchHUD\Layouts`. Your game saves are untouched.
 

@@ -31,7 +31,8 @@ sealed class Editor : Form {
     Dictionary<string,Point> drag;
     Snap.Result guides;
     Point pointer;
-    bool moved;
+    bool moved,groupDrag;
+    Point partyStart;
     bool saved;
     int pressed=-1;
     public Editor(Hud h,Rectangle bounds,Keys shortcut) {
@@ -68,7 +69,10 @@ sealed class Editor : Form {
     void Draw(Graphics g) {
         foreach(var p in hud.Panels.OrderBy(x=>x.Name==selected)){
             var c=p.Name==selected?gold:pale;
-            using(var pen=new Pen(c,p.Name==selected?3:2))g.DrawRectangle(pen,p.Box);
+            using(var pen=new Pen(c,p.Name==selected?3:2)){
+                if(p.Preview)pen.DashStyle=System.Drawing.Drawing2D.DashStyle.Dash;
+                g.DrawRectangle(pen,p.Box);
+            }
             Label(g,PanelTag(p),p.Name,ink,c,text);
         }
         if(guides!=null)using(var pen=new Pen(Color.FromArgb(98,255,213),Math.Max(2,unit/8))){
@@ -93,24 +97,38 @@ sealed class Editor : Form {
     }
     void BeginDrag(Point point) {
         var target=hud.Panels.First(p=>p.Name==selected);
-        bool group=(ModifierKeys & Keys.Shift)!=0;
-        drag=hud.Panels.Where(p=>p.Name==selected || (group && p.Side==target.Side)).ToDictionary(p=>p.Name,p=>p.Offset);
+        groupDrag=(ModifierKeys & Keys.Shift)!=0;
+        partyStart=hud.PartyOffset;
+        drag=hud.Panels.Where(p=>p.Name==selected || (groupDrag && (target.Party?p.Party:p.Side==target.Side)))
+            .ToDictionary(p=>p.Name,p=>p.Offset);
         start=pointer=point;moved=false;
+    }
+    public void RefreshPanels() {
+        // A disconnect can change the available handles while the editor is open.
+        if(!hud.Panels.Any(p=>p.Name==selected))selected="Minimap";
+        if(drag!=null && drag.Keys.Any(name=>!hud.Panels.Any(p=>p.Name==name))){
+            drag=null;guides=null;Capture=false;
+        }
+        canvas.Invalidate();
     }
     void DragTo(Point pt,bool snap) {
         pointer=pt;
         if(!moved && pt==start)return;
         moved=true;
         var group=hud.Panels.Where(p=>drag.ContainsKey(p.Name)).ToArray();
+        if(group.Length!=drag.Count){RefreshPanels();return;}
         var boxes=group.Select(p=>{var r=p.Home;r.Offset(drag[p.Name]);return r;}).ToArray();
         var targets=hud.Panels.Where(p=>!drag.ContainsKey(p.Name)).Select(p=>p.Box).ToArray();
         var delta=Snap.Resolve(boxes,targets,ClientSize,new Point(pt.X-start.X,pt.Y-start.Y),
             snap?Math.Max(8,Height/90):0);
         guides=snap?delta:null;
+        if(groupDrag && group.Any(p=>p.Party))
+            hud.MoveParty(new Point(partyStart.X+delta.X.Delta,partyStart.Y+delta.Y.Delta));
         foreach(var p in group){
+            if(groupDrag && p.Party)continue;
             var origin=drag[p.Name];hud.Move(p,new Point(origin.X+delta.X.Delta,origin.Y+delta.Y.Delta));
         }
-        hud.Refresh();canvas.Invalidate();
+        hud.Refresh();RefreshPanels();
     }
     protected override void OnMouseDown(MouseEventArgs e) {
         if(e.Button!=MouseButtons.Left)return;
@@ -130,7 +148,7 @@ sealed class Editor : Form {
         if(i<0 || !Button(i).Contains(e.Location)) return;
         if(i==4)Finish();
         else if(i==3)Close();
-        else {hud.Preset(i!=0,i==2);canvas.Invalidate();}
+        else {hud.Preset(i!=0,i==2);RefreshPanels();}
     }
     protected override void OnKeyUp(KeyEventArgs e) {
         if(e.KeyCode==Keys.ControlKey && drag!=null)DragTo(pointer,false);
