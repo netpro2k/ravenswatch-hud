@@ -1,0 +1,7 @@
+/dist/
+/reference/
+*.zip
+*.log
+Layouts/
+.vs/
+.DS_Store
