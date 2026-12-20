@@ -11,6 +11,10 @@
 
 No launcher, Steam arguments or mod manager are needed. The .asi plugin starts the editor DLL inside Ravenswatch. This package includes [Ultimate ASI Loader v10.1.4 for x64](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/tag/v10.1.4) under the included MIT license. The loader can also load other ASI plugins in the game directory. Only install plugins you trust.
 
+### Updating the standalone mod
+
+Close Ravenswatch. Copy the files from the ZIP’s `plugins\RavenswatchHUD` folder over the previous version in that folder. Keep your `Layouts` folder and the loader installed with the mod.
+
 ### Upgrading from the EXE edition
 
 Remove the previous RavenswatchHUD launcher command from Steam properties, preserving any unrelated game arguments. Copy your old `Layouts` folder into `plugins\RavenswatchHUD` before retiring the EXE. Never use both editions together.
@@ -29,11 +33,17 @@ Drag the labeled frames for the minimap (including its markers), health and XP, 
 | Escape or Cancel | Discard the current edit |
 | Original | Restore game positions. Save to keep this choice. |
 | Ultrawide inset | Pull both sides inward |
-| Stack health | Inset the sides and put health and stats above the action bar |
+| Stack health | Put health and stats above the action bar and raise subtitles to clear them |
 
 For example, hold Ctrl and drag Stats near the bottom right of Health + XP. When both guides appear, release the mouse. At 1440p the snap distance is 16 pixels. The editor aligns panel frames. Artwork can extend past the frame or have transparent padding.
 
 The objective strip follows the inset when present. Menus, individual sub-icons, temporary popups, and overhead character bars have no separate handles. In the tray menu, choose **Edit layout** if the shortcut is unavailable.
+
+## Subtitles
+
+Press **F8** and drag **Subtitles** to move the speaker name, dialogue and background together. You can place the frame without waiting for a line of dialogue. Press **Tab** to select it if another panel is in the way. Press **F8** again to save.
+
+Existing layouts keep their positions. Choose **Stack health** to start from a preset with subtitles above the health bar, or move just **Subtitles** to preserve your other changes.
 
 ## Party frames
 
@@ -52,7 +62,7 @@ Dashed outlines are previews. You can position them in a solo run and press **F8
 
 Requires Windows x64 and .NET Framework 4.8. Tested with Steam 1.06.02.03 at 3440 × 1440 in Scarlet's first camp. The plugin checks the executable hash before applying HUD changes and skips unknown builds. A game update may require a new plugin. Check `plugins\RavenswatchHUD\HUD.log` for the last startup status. The mod folder must be writable to save layouts and logs.
 
-Co-op support is experimental. Party slots were tested in a one-player run and with simulated parties of two to four. A live session with other players is still untested. This standalone version has no RSMM integration.
+The HUD works in solo and co-op. Each player controls their own layout. This standalone version has no RSMM integration.
 
 Unofficial. [Nacon's license, section 3](https://store.steampowered.com/eula/2071280_eula_0?eulaLang=english) and the [Steam Subscriber Agreement](https://store.steampowered.com/subscriber_agreement/) restrict unauthorized modifications. Personal use does not establish permission.
 

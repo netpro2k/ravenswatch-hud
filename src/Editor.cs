@@ -99,7 +99,7 @@ sealed class Editor : Form {
         var target=hud.Panels.First(p=>p.Name==selected);
         groupDrag=(ModifierKeys & Keys.Shift)!=0;
         partyStart=hud.PartyOffset;
-        drag=hud.Panels.Where(p=>p.Name==selected || (groupDrag && (target.Party?p.Party:p.Side==target.Side)))
+        drag=hud.Panels.Where(p=>p.Name==selected || (groupDrag && (target.Party?p.Party:target.Side!=0 && p.Side==target.Side)))
             .ToDictionary(p=>p.Name,p=>p.Offset);
         start=pointer=point;moved=false;
     }

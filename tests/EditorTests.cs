@@ -76,6 +76,15 @@ class EditorTests {
             form.RefreshPanels();
             Mouse(form,"Up",670,130);
             if(slot.Offset!=new Point(-20,20))throw new Exception("Removed slot edited during drag");
+            var subtitles=new Hud.Panel{Name="Subtitles",Side=0,Home=new Rectangle(270,260,510,70)};
+            hud.Panels.Add(subtitles);
+            state[(int)Keys.ShiftKey]=128; SetKeyboardState(state);
+            Mouse(form,"Down",510,280);
+            Mouse(form,"Up",530,230);
+            state[(int)Keys.ShiftKey]=0; SetKeyboardState(state);
+            if(subtitles.Offset!=new Point(20,-50) || !hud.Panels[3].Offset.IsEmpty)
+                throw new Exception("Subtitles should move independently of the action bar");
+            Console.WriteLine("Subtitle drag passed.");
             Console.WriteLine("Party slot, Shift group and disappearing handle passed.");
         }
     }

@@ -1,6 +1,6 @@
 # Ravenswatch HUD
 
-On a 21:9 monitor, the health bar and minimap sit at opposite ends of the screen. This mod brings them closer to the action bar. Press **F8** during a run to move individual panels, including party portraits and health bars.
+On a 21:9 monitor, the health bar and minimap sit at opposite ends of the screen. This mod brings them closer to the action bar. Press **F8** during a run to move individual panels, including subtitles and party portraits.
 
 **[Download RavenswatchHUD.zip](https://github.com/netpro2k/ravenswatch-hud/releases/latest/download/RavenswatchHUD.zip)** · [Install](#install) · [Controls](#controls) · [Uninstall](#uninstall)
 
@@ -13,7 +13,7 @@ On a 21:9 monitor, the health bar and minimap sit at opposite ends of the screen
 | Original | Stack health |
 | --- | --- |
 | ![Original HUD with health at the far left and the minimap at the far right](docs/original.jpg) | ![Inset HUD with health, XP and stats in a row above the action bar](docs/stack-health.jpg) |
-| Restores the game's layout. | Keeps the inset and moves health, XP and stats above the action bar. |
+| Restores the game's layout. | Moves health, XP and stats above the action bar and raises subtitles to clear them. |
 
 ## Install
 
@@ -21,6 +21,8 @@ On a 21:9 monitor, the health bar and minimap sit at opposite ends of the screen
 2. Look for `winhttp.dll` beside `Ravenswatch.exe`. **If it's already there, don't overwrite it.** Ravenswatch Mod Manager (RSMM) uses the same filename.
 3. Extract [RavenswatchHUD.zip](https://github.com/netpro2k/ravenswatch-hud/releases/latest/download/RavenswatchHUD.zip) into that folder. You should see `winhttp.dll` and a `plugins\RavenswatchHUD` folder beside `Ravenswatch.exe`.
 4. Launch from Steam as usual. The inset applies automatically when the HUD appears.
+
+Already using the standalone version? Close the game and replace the files inside `plugins\RavenswatchHUD` with the ones from the new ZIP. Keep your `Layouts` folder and the existing loader.
 
 Tested on the Windows Steam build **1.06.02.03**. The mod skips unknown game builds.
 
@@ -41,13 +43,19 @@ Press **F8** in the starting camp to open the editor. Pick a preset or drag a pa
 
 To line up **Stats** with **Health + XP**, hold Ctrl and drag Stats to the lower-right corner of the health bar. When both green guides appear, release the mouse first, then Ctrl.
 
+## Subtitles
+
+Press **F8** and drag **Subtitles** to move the dialogue, speaker name and background together. You can position the frame even when nobody is speaking. If another panel covers it, press **Tab** until Subtitles is highlighted, then use the arrow keys.
+
+Choosing **Stack health** leaves room for subtitles above the health bar. To keep a custom layout, drag just **Subtitles** and press **F8** to save.
+
 ## Co-op
 
 Look for **Party 1** through **Party 4** above the minimap. Drag one slot to move its portrait, health bar and status indicators together. Hold **Shift** to move the whole party without moving the minimap. Add **Ctrl** to snap the group to another panel.
 
 Dashed outlines let you arrange the slots before anyone joins. Slots are numbered from right to left and stay with their position in the party, regardless of who joins. If the game presents an unfamiliar arrangement, use the single **Party** handle to move the row.
 
-Co-op support is experimental. The editor was tested in a one-player lobby and with simulated parties of two to four. A session with another connected player is still untested.
+Each player can arrange their own HUD. Your layout stays on your PC.
 
 ## Saved layouts
 

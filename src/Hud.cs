@@ -101,7 +101,7 @@ sealed partial class Hud : IDisposable {
         }
         return state;
     }
-    void Position(Node n, State s, Point delta) {
+    void Position(Node n, State s, Point delta, long onlyChild=0) {
         var dest=new Point(s.Original.X+delta.X,s.Original.Y+delta.Y);
         if(n.Pos==dest && n.Current==dest) { s.Last=dest; return; }
         // Leave animations or another editor alone. Recheck identity immediately
@@ -109,6 +109,7 @@ sealed partial class Hud : IDisposable {
         if((n.Pos!=s.Last && n.Pos!=s.Original) || n.Current!=n.Pos) return;
         var now=new Node(this,n.Address);
         if(now.Type!=n.Type || now.Name!=n.Name || now.NamePtr!=n.NamePtr || now.Parent!=n.Parent ||
+            (onlyChild!=0 && (now.Count!=1 || now.First!=onlyChild)) ||
             now.Pos!=n.Pos || now.Current!=n.Current || now.Width!=n.Width || now.Height!=n.Height)
             throw new IOException();
         var xy=BitConverter.GetBytes(dest.X).Concat(BitConverter.GetBytes(dest.Y)).ToArray();
@@ -122,6 +123,7 @@ sealed partial class Hud : IDisposable {
         {"Melodies","Melodies"},{"Status_Elements","Health + XP"},{"Bonus_Frame","Stats"},
         {"Skill & MO NavZone","Talents + items"},{"Ability_Frame","Action bar"}};
     const string PartyRow="Party";
+    const string Subtitles="Subtitles";
     const int Slots=4;
     static string SlotLabel(int slot) { return "Party "+(slot+1); }
     Point Change(string label) {
@@ -197,6 +199,43 @@ sealed partial class Hud : IDisposable {
                 Home=box,Offset=new Point(offset.X+change.X,offset.Y+change.Y)});
         }
     }
+    // Bark_Subtitle_UI animates Subtitle Frame itself. Move its dedicated
+    // full-screen parent instead, keeping the speaker and both backdrops together.
+    Node SubtitleFrame(Node slot) {
+        if(slot.Name!="" || slot.Type!=0xf54958 || slot.Count!=1 ||
+           slot.Width!=W || slot.Height!=H)return null;
+        var frame=slot.Children(this).FirstOrDefault();
+        if(frame==null || frame.Name!="Subtitle Frame" || frame.Type!=0xf54958 ||
+           frame.Width<=0 || frame.Height<=0 || frame.Width>W || frame.Height>H ||
+           frame.Count!=5)return null;
+        var parts=frame.Children(this).ToList();
+        if(!parts.Any(p=>p.Name=="Bark Label" && p.Type==0xf546e0) ||
+           !parts.Any(p=>p.Name=="Bark Speaker Label" && p.Type==0xf546e0))return null;
+        return frame;
+    }
+    void AddSubtitles(List<Node> children,bool restore,List<Panel> panels) {
+        var change=restore?Point.Empty:Change(Subtitles);
+        // The game anchors this 33% x 7% frame by its bottom center at 85%.
+        int w=(int)Math.Round(W*.33), h=(int)Math.Round(H*.07);
+        var box=new Rectangle((W-w)/2,(int)Math.Round(H*.85)-h,w,h);
+        bool preview=true;
+        foreach(var slot in children) {
+            try {
+                var frame=SubtitleFrame(slot);
+                if(frame==null)continue;
+                var origin=Track(slot,Subtitles);
+                origin.Original=Point.Empty;
+                box=new Rectangle(frame.Pos,new Size(frame.Width,frame.Height));
+                preview=false;
+                Position(slot,origin,change,frame.Address);
+                break;
+            } catch(IOException) {
+                // A dialogue line can disappear without invalidating the HUD.
+                continue;
+            }
+        }
+        panels.Add(new Panel{Name=Subtitles,Home=box,Offset=change,Preview=preview});
+    }
     public void Refresh(bool restore=false) {
         try {
             long system=Ptr(image+0x1476c58);
@@ -256,6 +295,7 @@ sealed partial class Hud : IDisposable {
             }
             if(panels.Count(p=>!p.Party)!=labels.Count || panels.Select(p=>p.Name).Distinct().Count()!=panels.Count) throw new IOException();
             foreach(var move in moves) move();
+            AddSubtitles(children,restore,panels);
             Panels=panels;
             Ready=true;
         } catch(IOException) {Ready=false;}
@@ -274,6 +314,9 @@ sealed partial class Hud : IDisposable {
             int y=bar.Top-hp.Home.Height-H/50;
             Move(hp,new Point(x-hp.Home.X,y-hp.Home.Y));
             Move(stats,new Point(x+hp.Home.Width-stats.Home.X,y+hp.Home.Height-stats.Home.Height-stats.Home.Y));
+            var subtitles=Panels.First(p=>p.Name==Subtitles);
+            int top=Math.Max(0,Math.Min(y,y+hp.Home.Height-stats.Home.Height)-H/50-subtitles.Home.Height);
+            if(subtitles.Home.Top>top)Move(subtitles,new Point(0,top-subtitles.Home.Top));
         }
         Refresh();
     }
@@ -295,7 +338,7 @@ sealed partial class Hud : IDisposable {
             var row=line.Split('|'); int x,y;
             if(row.Length!=3 || !int.TryParse(row[1],out x) || !int.TryParse(row[2],out y)) continue;
             bool card=Enumerable.Range(0,Slots).Any(i=>row[0]==SlotLabel(i));
-            if(!card && row[0]!=PartyRow && !labels.ContainsValue(row[0]))continue;
+            if(!card && row[0]!=PartyRow && row[0]!=Subtitles && !labels.ContainsValue(row[0]))continue;
             // Individual slots can move back across the screen after a group move.
             int limit=card?2:1;
             if(x>=-W*limit && x<=W*limit && y>=-H*limit && y<=H*limit)Changes[row[0]]=new Point(x,y);

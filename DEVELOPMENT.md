@@ -29,6 +29,8 @@ mkdir "%PARTY_TEST%" || exit /b 1
 
 PartyTests builds a local copy of the HUD hierarchy in the test process and writes a disposable test layout beside the test executable. The one-player dimensions come from Steam build 1.06.02.03 at 3440 × 1440. Additional slots are simulated. The tests exercise group and card positions, a changing roster, preview layouts, persistence, resets and fallback behavior.
 
+The subtitle fixture reproduces the 1135 × 101 frame observed at (1152, 1123) in a 3440 × 1440 co-op run. The game animates the child frame. The mod moves only its single-child, full-screen wrapper. Tests cover preview, loading a saved offset, animation, replacement, an unfamiliar hierarchy, the stacked preset and restoration. For a live check, move Subtitles between lines and verify the next line, speaker and background all follow.
+
 For a private co-op check, arrange the dashed party slots before inviting a friend. Verify that each occupied slot moves its portrait and health bar together, Shift moves the party independently of the minimap, and changing the party size does not disable F8.
 
 For a live smoke test, use the README install steps and a solo camp. Verify Steam starts the game directly, the plugin log reports HUD readiness, F8 opens the editor, Ctrl snaps the Stats panel to Health + XP, Escape discards changes and F8 saves per resolution. Back up Layouts before uninstalling. Relaunch without the plugin and loader and confirm the default edge positions.
